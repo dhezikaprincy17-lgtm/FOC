@@ -1,0 +1,719 @@
+{
+  "name": "UNDERSEA FIBER-OPTIC CABLE REPAIR",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1d90d1ea-7be2-4749-a757-3d724b746542",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "054f9f94-88f9-493e-bce0-f784f1682cb1",
+              "name": "mission_id",
+              "value": "MISSION001",
+              "type": "string"
+            },
+            {
+              "id": "73258674-a605-4534-a81b-af29b4734c7e",
+              "name": "fault_location",
+              "value": "KM45",
+              "type": "string"
+            },
+            {
+              "id": "82f7a102-0427-4950-9a71-e97734fcbe6b",
+              "name": "depth",
+              "value": "1500",
+              "type": "number"
+            },
+            {
+              "id": "965a98a4-3fac-45c2-8376-11bb4f1b45ee",
+              "name": "water_pressure",
+              "value": "150",
+              "type": "number"
+            },
+            {
+              "id": "b0275213-b794-477f-a344-62d2a2d2ca32",
+              "name": "coral_sanctuary",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "f6020ef5-5324-44ed-b7de-bd5d29a29133",
+              "name": "shipping_lane",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "9dbe3936-5069-4e04-895a-a68c53da807e",
+              "name": "ocean_current",
+              "value": 2.5,
+              "type": "number"
+            },
+            {
+              "id": "18a8b06e-5df0-469d-9820-472fe765bd1a",
+              "name": "rov_battery",
+              "value": 90,
+              "type": "number"
+            },
+            {
+              "id": "5808b11f-d811-4b54-956e-23221b3f52d9",
+              "name": "tether_status",
+              "value": "good",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d9cbb811-ef5b-4aef-8867-50bdfc841d9f",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -448,
+        -336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ebd2ddeb-f66b-42a4-9da2-c6f4a8c0fb43",
+              "leftValue": "={{ $json.coral_sanctuary }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "65c3bf69-0e03-49bc-852b-577364ae9a61",
+              "leftValue": "={{ $json.shipping_lane }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "58630195-e538-42e0-a39a-0a8ac7d47e8c",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -112,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => ({\n  json: {\n    mission_id: item.json.mission_id,\n    mission_status: \"ABORTED / ON HOLD\",\n    reason: item.json.coral_sanctuary\n      ? \"Location is inside a protected coral sanctuary.\"\n      : \"Location is inside an active shipping lane.\",\n    deployment_allowed: false,\n    message: \"ROV deployment is not allowed.\"\n  }\n}));\n"
+      },
+      "id": "b8d1d178-998b-4c40-85de-77d6d4d772b2",
+      "name": "Final Mission Report.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => {\n  const data = item.json;\n\n  return {\n    json: {\n      ...data,\n\n      ocean_telemetry: {\n        current_speed: data.ocean_current,\n        condition: data.ocean_current > 2 ? \"Strong\" : \"Normal\"\n      },\n\n      rov_telemetry: {\n        selected_rov: \"ROV-01\",\n        battery: data.rov_battery,\n        tether: data.tether_status,\n        battery_status: data.rov_battery >= 70\n          ? \"Sufficient\"\n          : \"Low\"\n      },\n\n      support_ship: {\n        ship_name: \"Ocean Explorer\",\n        distance_km: 5,\n        availability: \"Available\"\n      }\n    }\n  };\n});\n"
+      },
+      "id": "9d4b0850-ec4b-49c7-8898-a16fd07e488f",
+      "name": "Live Marine Telemetry.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nYou are an underwater cable repair mission planner.\n\nAnalyze the following mission information:\n\nMission ID: {{ $json.mission_id }}\nFault Location: {{ $json.fault_location }}\nDepth: {{ $json.depth }} metres\n\nOcean Current: {{ $json.ocean_telemetry.current_speed }} m/s\nCurrent Condition: {{ $json.ocean_telemetry.condition }}\n\nROV: {{ $json.rov_telemetry.selected_rov }}\nBattery: {{ $json.rov_telemetry.battery }}%\nTether: {{ $json.rov_telemetry.tether }}\n\nSupport Ship: {{ $json.support_ship.ship_name }}\nShip Availability: {{ $json.support_ship.availability }}\n\nCreate a proposed repair mission plan.\n\nReturn these fields:\n1. selected_rov\n2. descent_path\n3. repair_window_hours\n4. risk_level (Low, Medium, or High)\n5. descent_angle\n6. support_ship_position\n\nConsider strong ocean currents and deep-water conditions.\nNever ignore safety risks. Do not authorize deployment.\n",
+        "batching": {}
+      },
+      "id": "002f16f9-4dc1-45c5-9a0f-f519306e6ba3",
+      "name": "AI Mission Planner",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        688,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "2382d59a-22b4-4057-a417-6fe983ef2a56",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        352
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UgFMfzuWFJNegx42",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst telemetry = $('Live Marine Telemetry.').all();\nreturn items.map((item, i) => {\n  const data = { ...telemetry[i].json, ai_plan: item.json.text };\n\n  const current = Number(data.ocean_telemetry.current_speed);\n  const battery = Number(data.rov_telemetry.battery);\n  const tether = data.rov_telemetry.tether;\n\n  const issues = [];\n\n  if (current > 2) {\n    issues.push(\"Ocean current is too strong\");\n  }\n\n  if (battery < 70) {\n    issues.push(\"ROV battery is insufficient\");\n  }\n\n  if (tether !== \"good\") {\n    issues.push(\"Tether entanglement risk\");\n  }\n\n  return {\n    json: {\n      ...data,\n      safety_issues: issues,\n      critic_decision: issues.length === 0\n        ? \"SAFE\"\n        : \"UNSAFE\"\n    }\n  };\n});\n"
+      },
+      "id": "af729b46-370d-4278-8132-33d738ab46e5",
+      "name": "Safety Critic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => {\n  const data = item.json;\n\n  let revisionCount = Number(data.revision_count || 0);\n\n  if (data.critic_decision === \"UNSAFE\") {\n    revisionCount += 1;\n  }\n\n  const retryAllowed =\n    data.critic_decision === \"UNSAFE\" &&\n    revisionCount <= 3;\n\n  return {\n    json: {\n      ...data,\n      revision_count: revisionCount,\n      retry_allowed: retryAllowed,\n      revision_status: data.critic_decision === \"SAFE\"\n        ? \"APPROVED BY SAFETY CHECK\"\n        : retryAllowed\n          ? \"REVISION REQUIRED\"\n          : \"MAXIMUM RETRIES REACHED\"\n    }\n  };\n});\n"
+      },
+      "id": "0fb2f00f-150f-42ef-8c4c-689cbbe31408",
+      "name": "Revision Controller",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "eb80ee30-7b8d-4f1a-ba01-da210d8f295f",
+              "leftValue": "={{ $json.critic_decision }}",
+              "rightValue": "SAFE",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "357dedbf-9c5c-41e2-a2fc-d70848f119a1",
+      "name": "Mission Decision",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1520,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "94ab08de-6818-4fef-9f15-664ab1b04bd2",
+              "leftValue": "={{ $json.retry_allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "49789214-2575-4dd5-9f3e-9d02eed70c7a",
+      "name": "Retry Decision",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1744,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => ({\n  json: {\n    ...item.json,\n    mission_status: \"ON HOLD\",\n    deployment_allowed: false,\n    final_message: \"Mission stopped because the maximum safety revision attempts were reached.\"\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        192
+      ],
+      "id": "202ac3f6-834a-4064-9ab6-4768cd2194eb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => {\n  const data = item.json;\n\n  const corrections = [];\n\n  if (Number(data.ocean_telemetry.current_speed) > 2) {\n    corrections.push(\n      \"Delay deployment until ocean current falls to 2 m/s or below.\"\n    );\n  }\n\n  if (Number(data.rov_telemetry.battery) < 70) {\n    corrections.push(\n      \"Recharge or replace the ROV battery.\"\n    );\n  }\n\n  if (data.rov_telemetry.tether !== \"good\") {\n    corrections.push(\n      \"Inspect and secure the ROV tether before deployment.\"\n    );\n  }\n\n  return {\n    json: {\n      ...data,\n      correction_instructions: corrections,\n      mission_status: \"REVISION REQUIRED\"\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        -16
+      ],
+      "id": "6b382935-80e2-43a7-83e3-ce9cd690578c",
+      "name": "Mission Correction"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bfbe6022-675a-40cc-a3ff-65aa1163cee7",
+              "leftValue": "={{ $json.depth }}",
+              "rightValue": 1200,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1760,
+        -160
+      ],
+      "id": "b6b30aa8-3c0f-424c-b5b7-5f157feb079a",
+      "name": "Human Approval Check"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => ({\n  json: {\n    ...item.json,\n    approval_status: \"PENDING\",\n    mission_status: \"WAITING FOR ENGINEER APPROVAL\",\n    deployment_allowed: false,\n    approval_message: \"Mission depth exceeds 1200 metres. Engineer approval is required before proceeding.\"\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        -192
+      ],
+      "id": "21e2ae4e-75a4-4f5d-87cc-fec9b542e8e9",
+      "name": "Engineer Approval Required"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn items.map(item => {\n  const data = item.json;\n\n  return {\n    json: {\n      mission_id: data.mission_id,\n      fault_location: data.fault_location,\n      depth: data.depth,\n\n      selected_rov: data.rov_telemetry?.selected_rov,\n      battery: data.rov_telemetry?.battery,\n      ocean_current: data.ocean_telemetry?.current_speed,\n\n      safety_decision: data.critic_decision,\n      safety_issues: data.safety_issues,\n\n      revision_count: data.revision_count,\n      approval_status: data.approval_status || \"NOT REQUIRED\",\n\n      mission_status: data.mission_status || \"SAFETY REVIEW COMPLETED\",\n      deployment_allowed: false,\n\n      report_created_at: new Date().toISOString()\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        -176
+      ],
+      "id": "39bff4f4-d574-444f-be8a-cf34ab351fdc",
+      "name": "Final Mission Report"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "LrEgTt1ARIlm8Edx",
+          "mode": "list",
+          "cachedResultName": "Mission History",
+          "cachedResultUrl": "/projects/QceQchoxPSAZFt3b/datatables/LrEgTt1ARIlm8Edx"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deployment_allowed": false,
+            "mission_id": "={{ $json.mission_id }}",
+            "fault_location": "={{ $json.fault_location }}",
+            "depth": "={{ $json.depth }}",
+            "selected_rov": "={{ $json.selected_rov }}",
+            "safety_decision": "=\t{{ $json.safety_decision }}",
+            "revision_count": "=\t{{ $json.revision_count }}",
+            "approval_status": "={{ $json.approval_status }}",
+            "mission_status": "=\t{{ $json.mission_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "mission_id",
+              "displayName": "mission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "fault_location",
+              "displayName": "fault_location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "depth",
+              "displayName": "depth",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "selected_rov",
+              "displayName": "selected_rov",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "battery",
+              "displayName": "battery",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ocean_current",
+              "displayName": "ocean_current",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "safety_decision",
+              "displayName": "safety_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mission_status",
+              "displayName": "mission_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "deployment_allowed",
+              "displayName": "deployment_allowed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "report_created_at",
+              "displayName": "report_created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -160
+      ],
+      "id": "9e18817a-e4bb-46e4-82c1-dc26d140864a",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Final Mission Report.",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Live Marine Telemetry.",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Marine Telemetry.": {
+      "main": [
+        [
+          {
+            "node": "AI Mission Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Mission Planner": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Mission Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Critic": {
+      "main": [
+        [
+          {
+            "node": "Revision Controller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revision Controller": {
+      "main": [
+        [
+          {
+            "node": "Mission Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Decision": {
+      "main": [
+        [
+          {
+            "node": "Human Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Decision": {
+      "main": [
+        [
+          {
+            "node": "Mission Correction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Correction": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Engineer Approval Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engineer Approval Required": {
+      "main": [
+        [
+          {
+            "node": "Final Mission Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Mission Report": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cbe71bec-36a3-45b7-b504-8b3c4f7bcda2",
+  "meta": {
+    "instanceId": "596ef9ca53a00640e26a1eaaae24111da7c4e32b2b4c98d19ef7272d440d56cb"
+  },
+  "nodeGroups": [],
+  "id": "uOWaLwFpsSTQoRFQ",
+  "tags": []
+}
